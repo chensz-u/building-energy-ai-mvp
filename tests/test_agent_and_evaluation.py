@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from app.agent import ToolFirstAgent
-from app.evaluator import evaluate_questions
+from app.evaluator import evaluate_boundary_questions, evaluate_questions
 from app.tools import EnergyAnalysisTools
 
 
@@ -47,6 +47,33 @@ def test_evaluation_executes_all_questions_with_tool_calls_and_evidence():
     )
 
     assert len(results) == 20
-    assert all(result["tool_called"] for result in results)
-    assert all(result["has_evidence"] for result in results)
-    assert all(result["failure_reason"] is None for result in results)
+    assert all(result["passed"] for result in results)
+    assert all(result["actual_tool"] == result["expected_tool"] for result in results)
+    assert all(result["evidence_fields"] for result in results)
+    assert all(result["question"] for result in results)
+
+
+def test_agent_returns_honest_boundary_statuses_without_fabricated_evidence():
+    agent = ToolFirstAgent(EnergyAnalysisTools(SAMPLE_ROWS))
+
+    unsupported = agent.ask("帮我推荐一部电影", building_id="B-01")
+    missing_building = agent.ask("查看 B-99 的能耗趋势", building_id="B-99")
+    insufficient = ToolFirstAgent(EnergyAnalysisTools([SAMPLE_ROWS[0]])).ask("分析天气和能耗关联", building_id="B-01")
+
+    assert unsupported.status == "UNSUPPORTED_QUESTION"
+    assert missing_building.status == "BUILDING_NOT_FOUND"
+    assert insufficient.status == "INSUFFICIENT_DATA"
+    assert unsupported.tool_calls == missing_building.tool_calls == insufficient.tool_calls == []
+    assert unsupported.evidence == missing_building.evidence == insufficient.evidence == []
+
+
+def test_boundary_evaluation_records_expected_honest_statuses():
+    boundary_rows = [*SAMPLE_ROWS, {**SAMPLE_ROWS[0], "building_id": "B-03"}]
+    agent = ToolFirstAgent(EnergyAnalysisTools(boundary_rows))
+    results = evaluate_boundary_questions(agent, Path("evaluation/boundary_questions_v1.jsonl"))
+
+    assert {result["expected_status"] for result in results} == {
+        "UNSUPPORTED_QUESTION", "BUILDING_NOT_FOUND", "INSUFFICIENT_DATA"
+    }
+    assert all(result["passed"] for result in results)
+    assert all(result["evidence_fields"] == [] for result in results)

@@ -37,7 +37,7 @@ docker compose exec app python scripts/run_evaluation.py
 docker compose down
 ```
 
-返回内容包括自然语言结论、实际调用的工具、输入参数、工具原始结果与数据证据。API 仅分析，不控制设备或生成节能承诺。
+3 分钟演示：先运行上述命令；查看 `standard_results` 中每题的问题、预期工具、实际工具、是否通过和证据字段；再查看 `boundary_results`，确认非能耗问题、未知建筑和数据不足分别返回 `UNSUPPORTED_QUESTION`、`BUILDING_NOT_FOUND`、`INSUFFICIENT_DATA`，且不带伪造证据。API 仅分析，不控制设备或生成节能承诺。
 
 ## 验证口径
 
@@ -46,7 +46,7 @@ python -m pytest -q
 docker compose config --quiet
 ```
 
-`evaluation/questions_v1.jsonl` 包含 20 条问题。评测记录每题预期工具是否实际调用、回答是否带证据，以及执行失败原因；它不被解释为模型准确率、节能效果或生产性能指标。
+`evaluation/questions_v1.jsonl` 包含 20 条工具路由问题，`evaluation/boundary_questions_v1.jsonl` 包含 3 条边界问题。`scripts/run_evaluation.py` 每次从 PostgreSQL 小样本读取数据并在标准输出生成结构化报告，不写入数据库或仓库；报告记录问题、预期工具、实际工具、通过状态、关键证据字段和边界状态。它不被解释为模型准确率、节能效果或生产性能指标。
 
 ## 限制与后续
 

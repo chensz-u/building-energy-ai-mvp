@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.models import AskResponse, ToolCall
-from app.tools import EnergyAnalysisTools
+from app.tools import EnergyAnalysisTools, InsufficientDataError
 
 
 class ToolFirstAgent:
@@ -11,14 +11,31 @@ class ToolFirstAgent:
         self.tools = tools
 
     def ask(self, question: str, building_id: str) -> AskResponse:
+        if not self._is_energy_question(question):
+            return AskResponse(
+                status="UNSUPPORTED_QUESTION",
+                answer="当前 MVP 仅能回答建筑能耗趋势、异常定位和天气-能耗关联问题，无法据此回答该问题。",
+                tool_calls=[],
+                evidence=[],
+            )
         tool_name = self._choose_tool(question)
-        result = getattr(self.tools, tool_name)(building_id)
+        try:
+            result = getattr(self.tools, tool_name)(building_id)
+        except InsufficientDataError as error:
+            return AskResponse(status="INSUFFICIENT_DATA", answer=str(error), tool_calls=[], evidence=[])
+        except ValueError as error:
+            return AskResponse(status="BUILDING_NOT_FOUND", answer=f"无法根据当前样本回答：{error}", tool_calls=[], evidence=[])
         evidence = [result["evidence"]]
         return AskResponse(
+            status="ANSWERED",
             answer=self._answer_for(tool_name, building_id, result),
             tool_calls=[ToolCall(tool_name=tool_name, arguments={"building_id": building_id}, result=result)],
             evidence=evidence,
         )
+
+    @staticmethod
+    def _is_energy_question(question: str) -> bool:
+        return any(token in question.lower() for token in ("能耗", "用能", "用电", "能源", "天气", "气温", "温度", "异常", "突增", "告警", "趋势", "能效", "建筑"))
 
     @staticmethod
     def _choose_tool(question: str) -> str:

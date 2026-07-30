@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,7 @@ class ToolCall(BaseModel):
 
 
 class AskResponse(BaseModel):
+    status: Literal["ANSWERED", "UNSUPPORTED_QUESTION", "BUILDING_NOT_FOUND", "INSUFFICIENT_DATA"]
     answer: str
     tool_calls: list[ToolCall]
     evidence: list[dict[str, Any]]

@@ -1,0 +1,3 @@
+{"id":"bq01","question":"帮我推荐一部电影","building_id":"B-01","expected_status":"UNSUPPORTED_QUESTION"}
+{"id":"bq02","question":"查看 B-99 的能耗趋势","building_id":"B-99","expected_status":"BUILDING_NOT_FOUND"}
+{"id":"bq03","question":"分析 B-03 的天气和能耗关联","building_id":"B-03","expected_status":"INSUFFICIENT_DATA"}

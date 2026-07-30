@@ -6,6 +6,10 @@ from statistics import mean, pstdev
 from typing import Any, Iterable
 
 
+class InsufficientDataError(ValueError):
+    """Raised when a requested calculation has too few usable observations."""
+
+
 class EnergyAnalysisTools:
     """Small deterministic analysis tools over normalized energy observations."""
 
@@ -45,13 +49,17 @@ class EnergyAnalysisTools:
 
     def weather_energy_correlation(self, building_id: str) -> dict[str, Any]:
         rows = self._for_building(building_id)
+        if len(rows) < 2:
+            raise InsufficientDataError("至少需要两条同时包含温度和能耗的读数，当前无法计算相关性。")
         temperatures = [float(row["temperature_c"]) for row in rows]
         energy = [float(row["energy_kwh"]) for row in rows]
         temperature_mean = mean(temperatures)
         energy_mean = mean(energy)
         numerator = sum((x - temperature_mean) * (y - energy_mean) for x, y in zip(temperatures, energy))
         denominator = sqrt(sum((x - temperature_mean) ** 2 for x in temperatures) * sum((y - energy_mean) ** 2 for y in energy))
-        correlation = 0.0 if denominator == 0 else numerator / denominator
+        if denominator == 0:
+            raise InsufficientDataError("温度或能耗没有变化，当前样本无法计算有意义的相关性。")
+        correlation = numerator / denominator
         return {
             "building_id": building_id,
             "pearson_correlation": round(correlation, 4),

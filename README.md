@@ -48,6 +48,8 @@ docker compose config --quiet
 
 `evaluation/questions_v1.jsonl` 包含 20 条工具路由问题，`evaluation/boundary_questions_v1.jsonl` 包含 3 条边界问题。`scripts/run_evaluation.py` 每次从 PostgreSQL 小样本读取数据并在标准输出生成结构化报告，不写入数据库或仓库；报告记录问题、预期工具、实际工具、通过状态、关键证据字段和边界状态。它不被解释为模型准确率、节能效果或生产性能指标。
 
+完整面试演示步骤见 [`docs/interview_demo.md`](docs/interview_demo.md)，最近一次容器评测终端证据见 [`docs/evidence/evaluation-v2.md`](docs/evidence/evaluation-v2.md)。
+
 ## 限制与后续
 
 - 样本量很小，只用于复现工具调用与证据链，不能外推到真实园区。

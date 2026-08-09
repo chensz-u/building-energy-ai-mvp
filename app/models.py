@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AskRequest(BaseModel):
@@ -26,4 +26,31 @@ class AskResponse(BaseModel):
     answer: str
     tool_calls: list[ToolCall]
     evidence: list[dict[str, Any]]
+
+
+class DiagnosisRequest(BaseModel):
+    """Input boundary for a synthetic, multi-tool diagnosis report."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    building_id: str = Field(default="B-01", alias="buildingId", min_length=1, max_length=40)
+    start_time: str | None = Field(default=None, alias="startTime")
+    end_time: str | None = Field(default=None, alias="endTime")
+    focus: str = Field(default="综合诊断", min_length=2, max_length=80)
+
+
+class DiagnosisResponse(BaseModel):
+    """Evidence-first output for the limited artificial sample diagnosis."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    status: Literal["ANSWERED", "INSUFFICIENT_DATA", "BUILDING_NOT_FOUND", "UNSUPPORTED_QUESTION"]
+    report_id: str = Field(alias="reportId")
+    summary: str
+    actual_tools: list[str] = Field(default_factory=list, alias="actualTools")
+    tool_arguments: list[dict[str, Any]] = Field(default_factory=list, alias="toolArguments")
+    trend: dict[str, Any] | None = None
+    anomalies: dict[str, Any] | None = None
+    weather_correlation: dict[str, Any] | None = Field(default=None, alias="weatherCorrelation")
+    unable_to_answer_reason: str | None = Field(default=None, alias="unableToAnswerReason")
 

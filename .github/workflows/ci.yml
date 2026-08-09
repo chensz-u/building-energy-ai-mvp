@@ -23,6 +23,8 @@ jobs:
         run: |
           python scripts/run_fixture_evaluation.py --format json > /tmp/energy-evaluation.json
           python scripts/run_fixture_evaluation.py --format markdown > /tmp/energy-evaluation.md
+          python scripts/run_diagnosis_evaluation.py --format json > /tmp/energy-diagnosis-evaluation.json
+          python scripts/run_diagnosis_evaluation.py --format markdown > /tmp/energy-diagnosis-evaluation.md
       - name: Docker application smoke test
         run: |
           docker build -t energy-mvp-ci .

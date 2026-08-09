@@ -16,9 +16,11 @@ def evaluate_questions(agent: ToolFirstAgent, dataset_path: Path) -> list[dict[s
         failure_reason: str | None = None
         actual_tool: str | None = None
         evidence_fields: list[str] = []
+        evidence: list[dict[str, object]] = []
         try:
             response = agent.ask(case["question"], building_id=case.get("building_id", "B-01"))
             actual_tool = response.tool_calls[0].tool_name if response.tool_calls else None
+            evidence = response.evidence
             evidence_fields = sorted({key for evidence in response.evidence for key in evidence})
             if response.status != "ANSWERED" or actual_tool != case["expected_tool"]:
                 failure_reason = "unexpected_tool"
@@ -32,6 +34,7 @@ def evaluate_questions(agent: ToolFirstAgent, dataset_path: Path) -> list[dict[s
             "expected_tool": case["expected_tool"],
             "actual_tool": actual_tool,
             "passed": failure_reason is None,
+            "evidence": evidence,
             "evidence_fields": evidence_fields,
             "failure_reason": failure_reason,
         })
@@ -52,7 +55,9 @@ def evaluate_boundary_questions(agent: ToolFirstAgent, dataset_path: Path) -> li
             "expected_status": case["expected_status"],
             "actual_status": response.status,
             "passed": response.status == case["expected_status"],
+            "evidence": response.evidence,
             "evidence_fields": sorted({key for evidence in response.evidence for key in evidence}),
+            "failure_reason": None if response.status == case["expected_status"] else "unexpected_status",
         })
     return results
 

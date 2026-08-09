@@ -3,6 +3,7 @@ from pathlib import Path
 
 from app.agent import ToolFirstAgent
 from app.evaluator import evaluate_boundary_questions, evaluate_questions
+from app.export import render_trend_csv
 from app.tools import EnergyAnalysisTools
 
 
@@ -26,6 +27,8 @@ def test_agent_calls_expected_tool_and_returns_evidence():
     ]:
         answer = agent.ask(question, building_id="B-01")
         assert answer.tool_calls[0].tool_name == expected_tool
+        assert answer.tool_calls[0].query_conditions["building_id"] == "B-01"
+        assert answer.tool_calls[0].evidence_fields == sorted(answer.evidence[0])
         assert answer.evidence
         assert answer.answer
 
@@ -50,6 +53,8 @@ def test_evaluation_executes_all_questions_with_tool_calls_and_evidence():
     assert all(result["passed"] for result in results)
     assert all(result["actual_tool"] == result["expected_tool"] for result in results)
     assert all(result["evidence_fields"] for result in results)
+    assert all(result["evidence"] for result in results)
+    assert all(result["failure_reason"] is None for result in results)
     assert all(result["question"] for result in results)
 
 
@@ -77,3 +82,14 @@ def test_boundary_evaluation_records_expected_honest_statuses():
     }
     assert all(result["passed"] for result in results)
     assert all(result["evidence_fields"] == [] for result in results)
+    assert all(result["evidence"] == [] for result in results)
+    assert all(result["failure_reason"] is None for result in results)
+
+
+def test_trend_export_renders_tool_result_as_small_csv_without_database_artifact():
+    result = EnergyAnalysisTools(SAMPLE_ROWS).energy_trend("B-01")
+
+    csv_text = render_trend_csv(result)
+
+    assert csv_text.splitlines()[0] == "date,energy_kwh,sample_count"
+    assert "2024-07-01,129.0,3" in csv_text

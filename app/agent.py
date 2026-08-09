@@ -29,7 +29,13 @@ class ToolFirstAgent:
         return AskResponse(
             status="ANSWERED",
             answer=self._answer_for(tool_name, building_id, result),
-            tool_calls=[ToolCall(tool_name=tool_name, arguments={"building_id": building_id}, result=result)],
+            tool_calls=[ToolCall(
+                tool_name=tool_name,
+                arguments={"building_id": building_id},
+                query_conditions=self._query_conditions(tool_name, building_id),
+                evidence_fields=sorted(result["evidence"]),
+                result=result,
+            )],
             evidence=evidence,
         )
 
@@ -52,3 +58,13 @@ class ToolFirstAgent:
         if tool_name == "weather_energy_correlation":
             return f"{building_id} 的温度与能耗 Pearson 相关系数为 {result['pearson_correlation']}；样本范围见工具证据。"
         return f"{building_id} 已按日聚合 {len(result['points'])} 个能耗点；总量和样本数见工具证据。"
+
+    @staticmethod
+    def _query_conditions(tool_name: str, building_id: str) -> dict[str, str]:
+        """Expose the exact small-sample calculation selected for the answer."""
+        conditions = {"building_id": building_id}
+        if tool_name == "energy_trend":
+            return {**conditions, "aggregation": "daily_sum"}
+        if tool_name == "locate_anomalies":
+            return {**conditions, "threshold": "mean_plus_1.5_population_std"}
+        return {**conditions, "method": "pearson_temperature_energy"}

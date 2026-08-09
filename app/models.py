@@ -11,6 +11,8 @@ class AskRequest(BaseModel):
 class ToolCall(BaseModel):
     tool_name: str
     arguments: dict[str, Any]
+    query_conditions: dict[str, Any]
+    evidence_fields: list[str]
     result: dict[str, Any]
 
 

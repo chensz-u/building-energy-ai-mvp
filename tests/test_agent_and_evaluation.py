@@ -3,7 +3,9 @@ from pathlib import Path
 
 from app.agent import ToolFirstAgent
 from app.evaluator import evaluate_boundary_questions, evaluate_questions
+from app.evaluation_reporting import build_evaluation_report, render_markdown_report
 from app.export import render_trend_csv
+from app.showcase import build_tool_showcase
 from app.tools import EnergyAnalysisTools
 
 
@@ -27,6 +29,10 @@ def test_agent_calls_expected_tool_and_returns_evidence():
     ]:
         answer = agent.ask(question, building_id="B-01")
         assert answer.tool_calls[0].tool_name == expected_tool
+        assert answer.question == question
+        assert answer.actual_tool == expected_tool
+        assert answer.tool_arguments == {"building_id": "B-01"}
+        assert answer.unable_to_answer_reason is None
         assert answer.tool_calls[0].query_conditions["building_id"] == "B-01"
         assert answer.tool_calls[0].evidence_fields == sorted(answer.evidence[0])
         assert answer.evidence
@@ -70,6 +76,9 @@ def test_agent_returns_honest_boundary_statuses_without_fabricated_evidence():
     assert insufficient.status == "INSUFFICIENT_DATA"
     assert unsupported.tool_calls == missing_building.tool_calls == insufficient.tool_calls == []
     assert unsupported.evidence == missing_building.evidence == insufficient.evidence == []
+    assert unsupported.route_decision == "unsupported_question"
+    assert unsupported.actual_tool is None
+    assert all(answer.unable_to_answer_reason for answer in (unsupported, missing_building, insufficient))
 
 
 def test_boundary_evaluation_records_expected_honest_statuses():
@@ -93,3 +102,26 @@ def test_trend_export_renders_tool_result_as_small_csv_without_database_artifact
 
     assert csv_text.splitlines()[0] == "date,energy_kwh,sample_count"
     assert "2024-07-01,129.0,3" in csv_text
+
+
+def test_evaluation_reporting_and_showcase_render_fixed_tool_evidence_without_claiming_accuracy():
+    agent = ToolFirstAgent(EnergyAnalysisTools([*SAMPLE_ROWS, {**SAMPLE_ROWS[0], "building_id": "B-03"}]))
+    report = build_evaluation_report(
+        agent,
+        Path("evaluation/questions_v1.jsonl"),
+        Path("evaluation/boundary_questions_v1.jsonl"),
+    )
+
+    assert report["version"] == "v3"
+    assert report["is_accuracy_metric"] is False
+    assert report["summary"] == {
+        "standard_question_count": 20,
+        "standard_failure_count": 0,
+        "boundary_question_count": 3,
+        "boundary_failure_count": 0,
+    }
+    assert "# Building Energy Fixed Evaluation" in render_markdown_report(report)
+
+    showcase = build_tool_showcase(EnergyAnalysisTools(SAMPLE_ROWS), "B-01")
+    assert set(showcase) == {"energy_trend", "locate_anomalies", "weather_energy_correlation"}
+    assert all(item["evidence"] for item in showcase.values())

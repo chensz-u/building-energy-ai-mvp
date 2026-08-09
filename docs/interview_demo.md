@@ -9,20 +9,28 @@ docker compose up -d --build
 docker compose exec app python scripts/seed_data.py
 curl -X POST http://localhost:8081/v1/ask \
   -H "Content-Type: application/json" \
+  -d '{"question":"查看 B-01 的能耗趋势","building_id":"B-01"}'
+curl -X POST http://localhost:8081/v1/ask \
+  -H "Content-Type: application/json" \
   -d '{"question":"定位 B-01 的能耗异常","building_id":"B-01"}'
+curl -X POST http://localhost:8081/v1/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"帮我推荐一部电影","building_id":"B-01"}'
 docker compose exec app python scripts/export_trend.py --building-id B-01
+docker compose exec app python scripts/run_tool_showcase.py
 ```
 
-预期：回答报告检测到的异常条数，并返回 `locate_anomalies` 工具调用、查询条件、evidence 字段、样本数、基线均值和阈值证据。CSV 命令直接输出由 `energy_trend` 计算的日聚合点，不写入数据文件。
+预期：三个回答分别展示趋势、异常和诚实的无法回答状态；响应明确含问题、路由决策、实际工具、参数、evidence 和（边界问题的）无法回答原因。CSV 命令直接输出由 `energy_trend` 计算的日聚合点；showcase 输出趋势、异常、天气/能耗关联三个工具结果，均不写入数据文件。
 
 ## 2. 查看可解释评测（约 1 分钟）
 
 ```bash
 docker compose exec app python scripts/run_evaluation.py
+docker compose exec app python scripts/run_evaluation.py --format markdown
 docker compose down
 ```
 
-预期：`standard_results` 的 20 题记录问题、预期工具、实际工具、通过状态、实际 evidence、证据字段和失败原因；`boundary_results` 的 3 题分别是非能耗问题、未知建筑和样本不足，返回诚实状态而非编造结论。
+预期：JSON 和 Markdown 都来自同一份固定评测；`standard_results` 的 20 题记录问题、预期工具、实际工具、通过状态、实际 evidence、证据字段和失败原因；`boundary_results` 的 3 题分别是非能耗问题、未知建筑和样本不足，返回诚实状态而非编造结论。
 
 ## 3. 个人贡献说明（约 1 分钟）
 

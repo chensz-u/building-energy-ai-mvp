@@ -32,24 +32,34 @@ docker compose exec app python scripts/seed_data.py
 curl http://localhost:8081/health
 curl -X POST http://localhost:8081/v1/ask \
   -H "Content-Type: application/json" \
+  -d '{"question":"查看 B-01 的能耗趋势","building_id":"B-01"}'
+curl -X POST http://localhost:8081/v1/ask \
+  -H "Content-Type: application/json" \
   -d '{"question":"定位 B-01 的能耗异常","building_id":"B-01"}'
+curl -X POST http://localhost:8081/v1/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"帮我推荐一部电影","building_id":"B-01"}'
 docker compose exec app python scripts/run_evaluation.py
+docker compose exec app python scripts/run_evaluation.py --format markdown
 docker compose exec app python scripts/export_trend.py --building-id B-01
+docker compose exec app python scripts/run_tool_showcase.py
 docker compose down
 ```
 
-3 分钟演示：先运行上述命令；API 回答会展示实际工具、查询条件和 evidence 字段。查看 `standard_results` 中每题的问题、预期工具、实际工具、是否通过、实际 evidence 和失败原因；再查看 `boundary_results`，确认非能耗问题、未知建筑和数据不足分别返回 `UNSUPPORTED_QUESTION`、`BUILDING_NOT_FOUND`、`INSUFFICIENT_DATA`，且不带伪造证据。最后用 `export_trend.py` 查看由 `energy_trend` 结果生成的终端 CSV。API 仅分析，不控制设备或生成节能承诺。
+3 分钟演示：先后提问趋势、异常和非能耗问题；每个 API 响应都会展示 `question`、`route_decision`、`actual_tool`、`tool_arguments`、evidence 和（如适用）`unable_to_answer_reason`。查看 JSON/Markdown 固定评测，确认 20 条标准题和 3 条边界题的工具/证据约束；最后用 `run_tool_showcase.py` 和 `export_trend.py` 查看三个真实工具结果与趋势 CSV。API 仅分析，不控制设备或生成节能承诺。
 
 ## 验证口径
 
 ```bash
 python -m pytest -q
 docker compose config --quiet
+python scripts/run_fixture_evaluation.py --format json
+python scripts/run_fixture_evaluation.py --format markdown
 ```
 
-`evaluation/questions_v1.jsonl` 包含 20 条工具路由问题，`evaluation/boundary_questions_v1.jsonl` 包含 3 条边界问题。`scripts/run_evaluation.py` 每次从 PostgreSQL 小样本读取数据并在标准输出生成结构化报告，不写入数据库或仓库；报告记录问题、预期工具、实际工具、通过状态、实际 evidence、关键证据字段和失败原因。它不被解释为模型准确率、节能效果或生产性能指标。
+`evaluation/questions_v1.jsonl` 包含 20 条工具路由问题，`evaluation/boundary_questions_v1.jsonl` 包含 3 条边界问题。`scripts/run_evaluation.py` 每次从 PostgreSQL 小样本读取数据并在标准输出生成 JSON 或 Markdown 报告，不写入数据库或仓库；报告记录问题、预期工具、实际工具、通过状态、实际 evidence、关键证据字段和失败原因。`run_fixture_evaluation.py` 使用同一份人工构造 CSV，不依赖 PostgreSQL，供 CI 重复生成相同报告。它们不被解释为模型准确率、节能效果或生产性能指标。
 
-完整面试演示步骤见 [`docs/interview_demo.md`](docs/interview_demo.md)，最近一次容器评测与工具/CSV 终端证据见 [`docs/evidence/evaluation-v2.md`](docs/evidence/evaluation-v2.md) 和 [`docs/evidence/tool-trace-and-export-v1.md`](docs/evidence/tool-trace-and-export-v1.md)。
+完整面试演示步骤见 [`docs/interview_demo.md`](docs/interview_demo.md)，最近一次容器评测、工具/CSV 与固定评测终端证据见 [`docs/evidence/evaluation-v2.md`](docs/evidence/evaluation-v2.md)、[`docs/evidence/tool-trace-and-export-v1.md`](docs/evidence/tool-trace-and-export-v1.md) 和 [`docs/evidence/fixed-evaluation-v3.md`](docs/evidence/fixed-evaluation-v3.md)。
 
 ### 60 秒面试讲解
 

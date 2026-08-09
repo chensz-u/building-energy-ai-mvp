@@ -19,5 +19,13 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Run tool-routing and boundary tests
         run: python -m pytest -q
+      - name: Generate fixed evaluation reports
+        run: |
+          python scripts/run_fixture_evaluation.py --format json > /tmp/energy-evaluation.json
+          python scripts/run_fixture_evaluation.py --format markdown > /tmp/energy-evaluation.md
+      - name: Docker application smoke test
+        run: |
+          docker build -t energy-mvp-ci .
+          docker run --rm energy-mvp-ci python -c "from app.main import app; assert app.title == 'Building Energy AI MVP'"
       - name: Validate Compose configuration
         run: docker compose config --quiet

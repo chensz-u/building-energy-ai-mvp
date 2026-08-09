@@ -18,6 +18,11 @@ class ToolCall(BaseModel):
 
 class AskResponse(BaseModel):
     status: Literal["ANSWERED", "UNSUPPORTED_QUESTION", "BUILDING_NOT_FOUND", "INSUFFICIENT_DATA"]
+    question: str
+    route_decision: str
+    actual_tool: str | None
+    tool_arguments: dict[str, Any]
+    unable_to_answer_reason: str | None = None
     answer: str
     tool_calls: list[ToolCall]
     evidence: list[dict[str, Any]]

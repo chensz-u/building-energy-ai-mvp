@@ -52,5 +52,6 @@ class DiagnosisResponse(BaseModel):
     trend: dict[str, Any] | None = None
     anomalies: dict[str, Any] | None = None
     weather_correlation: dict[str, Any] | None = Field(default=None, alias="weatherCorrelation")
+    data_coverage: dict[str, Any] = Field(default_factory=dict, alias="dataCoverage")
     unable_to_answer_reason: str | None = Field(default=None, alias="unableToAnswerReason")
 

@@ -5,6 +5,8 @@ from math import sqrt
 from statistics import mean, pstdev
 from typing import Any, Iterable
 
+from app.time_utils import as_iso_z
+
 
 class InsufficientDataError(ValueError):
     """Raised when a requested calculation has too few usable observations."""
@@ -20,7 +22,7 @@ class EnergyAnalysisTools:
         rows = self._for_building(building_id)
         buckets: dict[str, list[float]] = defaultdict(list)
         for row in rows:
-            buckets[str(row["timestamp"])[:10]].append(float(row["energy_kwh"]))
+            buckets[as_iso_z(row["timestamp"])[:10]].append(float(row["energy_kwh"]))
         points = [
             {"date": date, "energy_kwh": round(sum(values), 2), "sample_count": len(values)}
             for date, values in sorted(buckets.items())
@@ -28,7 +30,11 @@ class EnergyAnalysisTools:
         return {
             "building_id": building_id,
             "points": points,
-            "evidence": {"sample_count": len(rows), "total_energy_kwh": round(sum(float(row["energy_kwh"]) for row in rows), 2)},
+            "evidence": {
+                "sample_count": len(rows),
+                "total_energy_kwh": round(sum(float(row["energy_kwh"]) for row in rows), 2),
+                "data_time_range": _time_range(rows),
+            },
         }
 
     def locate_anomalies(self, building_id: str) -> dict[str, Any]:
@@ -38,13 +44,18 @@ class EnergyAnalysisTools:
         spread = pstdev(values) if len(values) > 1 else 0.0
         threshold = baseline + max(1.0, 1.5 * spread)
         anomalies = [
-            {"timestamp": row["timestamp"], "energy_kwh": float(row["energy_kwh"]), "threshold_kwh": round(threshold, 2)}
+            {"timestamp": as_iso_z(row["timestamp"]), "energy_kwh": float(row["energy_kwh"]), "threshold_kwh": round(threshold, 2)}
             for row in rows if float(row["energy_kwh"]) > threshold
         ]
         return {
             "building_id": building_id,
             "anomalies": anomalies,
-            "evidence": {"sample_count": len(rows), "baseline_mean_kwh": round(baseline, 2), "threshold_kwh": round(threshold, 2)},
+            "evidence": {
+                "sample_count": len(rows),
+                "baseline_mean_kwh": round(baseline, 2),
+                "threshold_kwh": round(threshold, 2),
+                "data_time_range": _time_range(rows),
+            },
         }
 
     def weather_energy_correlation(self, building_id: str) -> dict[str, Any]:
@@ -63,7 +74,12 @@ class EnergyAnalysisTools:
         return {
             "building_id": building_id,
             "pearson_correlation": round(correlation, 4),
-            "evidence": {"sample_count": len(rows), "temperature_range_c": [min(temperatures), max(temperatures)], "energy_range_kwh": [min(energy), max(energy)]},
+            "evidence": {
+                "sample_count": len(rows),
+                "temperature_range_c": [min(temperatures), max(temperatures)],
+                "energy_range_kwh": [min(energy), max(energy)],
+                "data_time_range": _time_range(rows),
+            },
         }
 
     def _for_building(self, building_id: str) -> list[dict[str, Any]]:
@@ -71,4 +87,9 @@ class EnergyAnalysisTools:
         if not rows:
             raise ValueError(f"No readings found for building_id={building_id}")
         return rows
+
+
+def _time_range(rows: list[dict[str, Any]]) -> dict[str, str]:
+    timestamps = [as_iso_z(row["timestamp"]) for row in rows]
+    return {"start": min(timestamps), "end": max(timestamps)}
 

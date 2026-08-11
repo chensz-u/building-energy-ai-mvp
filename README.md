@@ -24,7 +24,7 @@
 
 ## 数据说明
 
-`data/energy_readings_sample.csv` 是 12 条人工构造的脱敏演示数据（两栋虚拟建筑、三天小时级读数），仅用于复现实验和接口演示；与比赛材料提到的原始大规模数据没有派生关系。
+`data/energy_readings_sample.csv` 是小规模人工构造的脱敏演示数据，仅用于复现实验和接口演示；与比赛材料提到的原始大规模数据没有派生关系。字段、单位、时间范围、缺失值处理和人工构造异常规则见 [`docs/data_dictionary.md`](docs/data_dictionary.md)。每次诊断同时返回 `dataCoverage`，工具证据带 `data_time_range`，避免把超出当前样本的结论写得像事实。
 
 ## 启动与演示
 
@@ -49,6 +49,7 @@ docker compose exec app python scripts/run_evaluation.py --format markdown
 docker compose exec app python scripts/export_trend.py --building-id B-01
 docker compose exec app python scripts/run_tool_showcase.py
 docker compose exec app python scripts/run_diagnosis_evaluation.py --format markdown
+docker compose exec app python scripts/run_interview_demo.py --format markdown
 docker compose down
 ```
 
@@ -65,17 +66,18 @@ python scripts/run_fixture_evaluation.py --format markdown
 
 `evaluation/questions_v1.jsonl` 包含 20 条工具路由问题，`evaluation/boundary_questions_v1.jsonl` 包含 3 条边界问题。`scripts/run_evaluation.py` 每次从 PostgreSQL 小样本读取数据并在标准输出生成 JSON 或 Markdown 报告，不写入数据库或仓库；报告记录问题、预期工具、实际工具、通过状态、实际 evidence、关键证据字段和失败原因。`run_fixture_evaluation.py` 使用同一份人工构造 CSV，不依赖 PostgreSQL，供 CI 重复生成相同报告。`run_diagnosis_evaluation.py` 在同一人工构造 CSV 上固定生成 25 条 JSON/Markdown 约束报告。它们不被解释为模型准确率、节能效果或生产性能指标。
 
-完整面试演示步骤见 [`docs/interview_demo.md`](docs/interview_demo.md)，最近一次容器评测、工具/CSV、固定评测和综合诊断终端证据见 [`docs/evidence/evaluation-v2.md`](docs/evidence/evaluation-v2.md)、[`docs/evidence/tool-trace-and-export-v1.md`](docs/evidence/tool-trace-and-export-v1.md)、[`docs/evidence/fixed-evaluation-v3.md`](docs/evidence/fixed-evaluation-v3.md) 和 [`docs/evidence/diagnosis-evaluation-v1.md`](docs/evidence/diagnosis-evaluation-v1.md)。开源参考、许可证与未复制声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+完整面试演示步骤见 [`docs/interview_demo.md`](docs/interview_demo.md)，最近一次容器评测、工具/CSV、固定评测和综合诊断终端证据见 [`docs/evidence/evaluation-v2.md`](docs/evidence/evaluation-v2.md)、[`docs/evidence/tool-trace-and-export-v1.md`](docs/evidence/tool-trace-and-export-v1.md)、[`docs/evidence/fixed-evaluation-v3.md`](docs/evidence/fixed-evaluation-v3.md)、[`docs/evidence/diagnosis-evaluation-v1.md`](docs/evidence/diagnosis-evaluation-v1.md) 和 [`docs/evidence/interview-demo-v1.md`](docs/evidence/interview-demo-v1.md)。CI 的 JSON/Markdown 证据可在 [Energy MVP CI](https://github.com/chenyi-c/building-energy-ai-mvp/actions/workflows/ci.yml) 的 `energy-evaluation-evidence` artifact 下载。开源参考、许可证与未复制声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ### 60 秒面试讲解
 
 1. 这是个人复现 MVP，不是原比赛团队系统；我负责 Python API、PostgreSQL 小样本入库、三个分析工具、工具优先路由和评测，数据仅为小规模脱敏/人工构造样本。
 2. 对“定位异常”这类问题，路由先选择 `locate_anomalies`，响应明确展示查询的 `building_id`、统计阈值方法、实际 evidence 字段和计算结果，再给出带边界提示的回答。
-3. 用固定 25 题评测说明工具调用与证据链已被验证，其中 2 条题强制串联三个工具；趋势 CSV 与 Markdown 诊断报告只是已有聚合的可检查导出，不代表真实园区节能效果或生产性能。
+3. 用固定 25 题评测说明工具调用与证据链已被验证，其中 2 条题强制串联三个工具；`run_interview_demo.py` 则在 60 秒内展示趋势、异常和不能回答的边界，并明确显示工具参数、证据字段和数据时间范围。趋势 CSV 与 Markdown 诊断报告只是已有聚合的可检查导出，不代表真实园区节能效果或生产性能。
 
 ## 限制与后续
 
 - 样本量很小，只用于复现工具调用与证据链，不能外推到真实园区。
+- 温度与能耗相关性不等于因果关系；当前 MVP 不提供未来预测、成本节省估算或控制策略。
 - 异常规则是演示用统计阈值，需要由领域人员结合季节、工况与设备状态校准。
 - 当前没有 RAG、LLM、MCP、前端或生产鉴权实现；这些都不应写入简历成果。
 

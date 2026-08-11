@@ -21,10 +21,19 @@ jobs:
         run: python -m pytest -q
       - name: Generate fixed evaluation reports
         run: |
-          python scripts/run_fixture_evaluation.py --format json > /tmp/energy-evaluation.json
-          python scripts/run_fixture_evaluation.py --format markdown > /tmp/energy-evaluation.md
-          python scripts/run_diagnosis_evaluation.py --format json > /tmp/energy-diagnosis-evaluation.json
-          python scripts/run_diagnosis_evaluation.py --format markdown > /tmp/energy-diagnosis-evaluation.md
+          mkdir -p artifacts
+          python scripts/run_fixture_evaluation.py --format json > artifacts/energy-evaluation.json
+          python scripts/run_fixture_evaluation.py --format markdown > artifacts/energy-evaluation.md
+          python scripts/run_diagnosis_evaluation.py --format json > artifacts/energy-diagnosis-evaluation.json
+          python scripts/run_diagnosis_evaluation.py --format markdown > artifacts/energy-diagnosis-evaluation.md
+          python scripts/run_interview_demo.py --format json > artifacts/energy-interview-demo.json
+          python scripts/run_interview_demo.py --format markdown > artifacts/energy-interview-demo.md
+      - name: Upload deterministic evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: energy-evaluation-evidence
+          path: artifacts/
+          if-no-files-found: error
       - name: Docker application smoke test
         run: |
           docker build -t energy-mvp-ci .

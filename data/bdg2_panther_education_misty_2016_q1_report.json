@@ -2,6 +2,7 @@
   "building_id": "Panther_education_Misty",
   "dataset": "Building Data Genome Project 2 v1.0",
   "doi": "10.5281/zenodo.3887306",
+  "dst_policy": "Ambiguous wall times use the earlier UTC instant (fold=0); nonexistent wall times are rejected if joined.",
   "end_time": "2016-03-31 23:00:00",
   "energy_kwh_range": [
     0.0,
@@ -13,9 +14,14 @@
   "license": "CC-BY-4.0",
   "missing_energy_count": 0,
   "missing_temperature_count": 4,
+  "output_time_range_utc": {
+    "end": "2016-04-01T03:00:00Z",
+    "start": "2016-01-01T05:00:00Z"
+  },
   "raw_meter_rows": 17544,
   "selected_rows": 2184,
   "site_id": "Panther",
+  "source_timezone": "America/New_York",
   "start_time": "2016-01-01 00:00:00",
   "temperature_c_range": [
     1.7,

@@ -13,8 +13,8 @@ def test_diagnosis_report_chains_three_real_tools_and_uses_their_evidence() -> N
 
     response = client.post("/v1/diagnosis/report", json={
         "buildingId": "Panther_education_Misty",
-        "startTime": "2016-01-01T00:00:00Z",
-        "endTime": "2016-03-31T23:59:59Z",
+        "startTime": "2016-01-01T05:00:00Z",
+        "endTime": "2016-04-01T03:00:00Z",
         "focus": "综合诊断",
     })
 
@@ -32,12 +32,12 @@ def test_diagnosis_report_chains_three_real_tools_and_uses_their_evidence() -> N
         "doi": "10.5281/zenodo.3887306",
         "license": "CC-BY-4.0",
         "preparation": {"selectedRowCount": 2184, "joinedRowCount": 2180, "missingEnergyCount": 0, "missingTemperatureCount": 4},
-        "requestedTimeRange": {"start": "2016-01-01T00:00:00Z", "end": "2016-03-31T23:59:59Z"},
-        "availableTimeRange": {"start": "2016-01-01T00:00:00Z", "end": "2016-03-31T23:00:00Z"},
+        "requestedTimeRange": {"start": "2016-01-01T05:00:00Z", "end": "2016-04-01T03:00:00Z"},
+        "availableTimeRange": {"start": "2016-01-01T05:00:00Z", "end": "2016-04-01T03:00:00Z"},
         "matchedRowCount": 2180,
         "missingValueTreatment": "Rows missing required energy or site air temperature are excluded; the preparation report records source missingness.",
     }
-    assert body["trend"]["evidence"]["data_time_range"] == {"start": "2016-01-01T00:00:00Z", "end": "2016-03-31T23:00:00Z"}
+    assert body["trend"]["evidence"]["data_time_range"] == {"start": "2016-01-01T05:00:00Z", "end": "2016-04-01T03:00:00Z"}
 
 
 def test_diagnosis_report_is_honest_when_correlation_data_is_insufficient() -> None:
@@ -58,11 +58,11 @@ def test_diagnosis_keeps_iso_time_range_rows_when_repository_returns_datetimes()
 
     response = client.post("/v1/diagnosis/report", json={
         "buildingId": "Panther_education_Misty",
-        "startTime": "2016-01-01T00:00:00Z",
-        "endTime": "2016-03-31T23:59:59Z",
+        "startTime": "2016-01-01T05:00:00Z",
+        "endTime": "2016-04-01T03:00:00Z",
         "focus": "综合诊断",
     })
 
     assert response.status_code == 200
     assert response.json()["dataCoverage"]["matchedRowCount"] == 2180
-    assert response.json()["dataCoverage"]["availableTimeRange"]["start"] == "2016-01-01T00:00:00Z"
+    assert response.json()["dataCoverage"]["availableTimeRange"]["start"] == "2016-01-01T05:00:00Z"

@@ -14,7 +14,7 @@ def test_interview_demo_shows_trend_anomaly_and_honest_boundary_output() -> None
     assert report["dataScope"] == "public_bdg2_q1_subset"
     cases = {item["case"]: item for item in report["cases"]}
     assert cases["trend"]["actualTool"] == "energy_trend"
-    assert cases["trend"]["evidence"]["data_time_range"]["start"] == "2016-01-01T00:00:00Z"
+    assert cases["trend"]["evidence"]["data_time_range"]["start"] == "2016-01-01T05:00:00Z"
     assert cases["anomaly"]["actualTool"] == "locate_anomalies"
     assert cases["boundary"]["status"] == "UNSUPPORTED_QUESTION"
     assert cases["boundary"]["unableToAnswerReason"] == "question_is_outside_energy_analysis_scope"

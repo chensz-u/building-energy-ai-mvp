@@ -19,6 +19,8 @@ EXPECTED = {
     "archive_path": "data/cache/building-data-genome-project-2-v1.0.zip",
     "building_id": "Panther_education_Misty",
     "site_id": "Panther",
+    "metadata_timezone": "US/Eastern",
+    "source_timezone": "America/New_York",
     "start_time": "2016-01-01 00:00:00",
     "end_time": "2016-03-31 23:00:00",
     "output_csv": "data/bdg2_panther_education_misty_2016_q1.csv",

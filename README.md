@@ -24,7 +24,7 @@ BDG2 公开数据子集 -> PostgreSQL energy_readings -> 三个分析工具 -> T
 
 ## 数据说明
 
-默认数据是 Building Data Genome Project 2 v1.0 中 `Panther_education_Misty`（站点 `Panther`）的 2016 Q1 电表与站点气温联结子集，来源 DOI [`10.5281/zenodo.3887306`](https://doi.org/10.5281/zenodo.3887306)，许可为 CC BY 4.0。`data/bdg2_subset_manifest.json` 固定来源 URL、archive 大小/MD5、选择范围与 attribution；`scripts/prepare_bdg2_subset.py` 从被忽略的 archive 流式重建小 CSV 和缺失值报告。2,184 个 Q1 电表时点中联结 2,180 行，电表缺失 0、站点气温缺失 4。详见 [`docs/data_dictionary.md`](docs/data_dictionary.md)。
+默认数据是 Building Data Genome Project 2 v1.0 中 `Panther_education_Misty`（站点 `Panther`）的 2016 Q1 电表与站点气温联结子集，来源 DOI [`10.5281/zenodo.3887306`](https://doi.org/10.5281/zenodo.3887306)，许可为 CC BY 4.0。`data/bdg2_subset_manifest.json` 固定来源 URL、archive 大小/MD5、选择范围与 attribution；`scripts/prepare_bdg2_subset.py` 从被忽略的 archive 流式重建小 CSV 和缺失值报告。2,184 个 Q1 电表时点中联结 2,180 行，电表缺失 0、站点气温缺失 4。源墙钟时间按 `America/New_York` 转为 UTC；UTC 输出覆盖 `2016-01-01T05:00:00Z` 至 `2016-04-01T03:00:00Z`。详见 [`docs/data_dictionary.md`](docs/data_dictionary.md)。
 
 ## 启动与演示
 
@@ -43,7 +43,7 @@ curl -X POST http://localhost:8081/v1/ask \
   -d '{"question":"帮我推荐一部电影","building_id":"Panther_education_Misty"}'
 curl -X POST http://localhost:8081/v1/diagnosis/report \
   -H "Content-Type: application/json" \
-  -d '{"buildingId":"Panther_education_Misty","startTime":"2016-01-01T00:00:00Z","endTime":"2016-03-31T23:59:59Z","focus":"综合诊断"}'
+  -d '{"buildingId":"Panther_education_Misty","startTime":"2016-01-01T05:00:00Z","endTime":"2016-04-01T03:00:00Z","focus":"综合诊断"}'
 docker compose exec app python scripts/run_evaluation.py
 docker compose exec app python scripts/run_evaluation.py --format markdown
 docker compose exec app python scripts/export_trend.py --building-id Panther_education_Misty
@@ -52,6 +52,8 @@ docker compose exec app python scripts/run_diagnosis_evaluation.py --format mark
 docker compose exec app python scripts/run_interview_demo.py --format markdown
 docker compose down
 ```
+
+`seed_data.py` 会先执行幂等的 `sql/migration.sql`：移除旧版三个未使用 HVAC 列、把能耗精度升级为 `NUMERIC(12,4)`，并只清理已知人工演示建筑 `B-01/B-02/B-03`，不会清空其他建筑。已有 PostgreSQL volume 可直接再次运行 seed 完成升级；若只是一次性本地 demo 且不需保留 volume 数据，也可先运行 `docker compose down -v` 再重建。
 
 3 分钟演示：先后提问趋势、异常和非能耗问题；每个 API 响应都会展示 `question`、`route_decision`、`actual_tool`、`tool_arguments`、evidence 和（如适用）`unable_to_answer_reason`。随后调用 `/v1/diagnosis/report`，查看同一报告中的三个实际工具、统计阈值、相关性证据和 `reportId`。最后运行 25 条固定评测，确认 20 条标准题、3 条边界题和 2 条综合诊断题的工具/证据约束，并用 `run_tool_showcase.py` 和 `export_trend.py` 查看三个真实工具结果与趋势 CSV。API 仅分析，不控制设备或生成节能承诺。
 

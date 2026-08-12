@@ -17,6 +17,10 @@ def test_manifest_pins_public_source_and_selected_subset() -> None:
     assert manifest["site_id"] == "Panther"
     assert manifest["start_time"] == "2016-01-01 00:00:00"
     assert manifest["end_time"] == "2016-03-31 23:00:00"
+    assert manifest["zenodo_file_key"] == "buds-lab/building-data-genome-project-2-v1.0.zip"
+    assert manifest["source_url"] == (
+        f"{manifest['zenodo_record_url']}/files/{manifest['zenodo_file_key']}?download=1"
+    )
 
 
 def test_manifest_rejects_unknown_source_url(tmp_path: Path) -> None:

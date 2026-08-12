@@ -29,7 +29,7 @@ class AskResponse(BaseModel):
 
 
 class DiagnosisRequest(BaseModel):
-    """Input boundary for a synthetic, multi-tool diagnosis report."""
+    """Input boundary for a public-subset, multi-tool diagnosis report."""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -40,7 +40,7 @@ class DiagnosisRequest(BaseModel):
 
 
 class DiagnosisResponse(BaseModel):
-    """Evidence-first output for the limited artificial sample diagnosis."""
+    """Evidence-first output for the limited normalized public subset."""
 
     model_config = ConfigDict(populate_by_name=True)
 

@@ -11,7 +11,9 @@ EXPECTED = {
     "dataset": "Building Data Genome Project 2 v1.0",
     "doi": "10.5281/zenodo.3887306",
     "license": "CC-BY-4.0",
-    "source_url": "https://zenodo.org/records/3887306/files/building-data-genome-project-2-v1.0.zip?download=1",
+    "zenodo_record_url": "https://zenodo.org/records/3887306",
+    "zenodo_file_key": "buds-lab/building-data-genome-project-2-v1.0.zip",
+    "source_url": "https://zenodo.org/records/3887306/files/buds-lab/building-data-genome-project-2-v1.0.zip?download=1",
     "archive_md5": "44393dc4cf61e84dec105e955368c890",
     "archive_size_bytes": 595_266_464,
     "archive_path": "data/cache/building-data-genome-project-2-v1.0.zip",
@@ -31,6 +33,11 @@ def load_manifest(path: Path) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"invalid provenance manifest: {exc}") from exc
-    if not isinstance(value, dict) or any(value.get(key) != expected for key, expected in EXPECTED.items()):
+    expected_source_url = f"{value.get('zenodo_record_url')}/files/{value.get('zenodo_file_key')}?download=1" if isinstance(value, dict) else ""
+    if (
+        not isinstance(value, dict)
+        or any(value.get(key) != expected for key, expected in EXPECTED.items())
+        or value.get("source_url") != expected_source_url
+    ):
         raise ValueError("provenance manifest does not match the pinned public-data contract")
     return value

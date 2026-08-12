@@ -17,4 +17,4 @@ from app.tools import EnergyAnalysisTools
 
 if __name__ == "__main__":
     tools = EnergyAnalysisTools(PostgresEnergyRepository(os.environ["DATABASE_URL"]).load_rows())
-    print(json.dumps(build_tool_showcase(tools, "B-01"), ensure_ascii=False, indent=2, default=str))
+    print(json.dumps(build_tool_showcase(tools, "Panther_education_Misty"), ensure_ascii=False, indent=2, default=str))

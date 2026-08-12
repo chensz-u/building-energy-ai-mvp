@@ -1,17 +1,14 @@
 # Energy MVP Data Dictionary
 
-This repository only uses the small artificial sample in `data/energy_readings_sample.csv`. It is not derived from a real park, building, or competition dataset.
+The production demo uses a normalized subset of Building Data Genome Project 2 v1.0 ([DOI 10.5281/zenodo.3887306](https://doi.org/10.5281/zenodo.3887306), CC BY 4.0). The pinned selection is `Panther_education_Misty`, site `Panther`, from `2016-01-01 00:00:00` through `2016-03-31 23:00:00`. Synthetic rows exist only inside tests.
 
-| Field | Unit | Meaning | Validation and missing-value treatment |
+| Output field | Unit | BDG2 source | Treatment |
 | --- | --- | --- | --- |
-| `observed_at` | UTC ISO-8601 | Sample observation time | Required for time coverage and aggregation. Missing rows are excluded before analysis; the checked sample contains none. |
-| `building_id` | identifier | Virtual building label such as `B-01` | Required for tool filtering. It is not a real site identifier. |
-| `energy_kwh` | kWh | Artificial interval energy reading | Required for trend, anomaly and correlation calculations. |
-| `temperature_c` | degC | Artificial outdoor temperature proxy | Required for the Pearson correlation tool. |
-| `hvac_energy_kwh` | kWh | Artificial HVAC interval reading | Included as context only; current three-tool demo does not estimate savings. |
-| `supply_temp_c` | degC | Artificial HVAC supply temperature | Context field for future bounded COP analysis. |
-| `return_temp_c` | degC | Artificial HVAC return temperature | Context field for future bounded COP analysis. |
+| `observed_at` | UTC-like ISO-8601 | electricity `timestamp` | Written as `YYYY-MM-DDTHH:MM:SSZ`; BDG2 local-site timezone context is `US/Eastern`, so this normalization is for deterministic MVP processing and is not a timezone conversion. |
+| `building_id` | identifier | electricity column / metadata `building_id` | Fixed to `Panther_education_Misty`; metadata validates site `Panther`. |
+| `energy_kwh` | kWh per hourly interval | cleaned electricity value | Missing values are counted and excluded. Q1 missing count: 0. |
+| `temperature_c` | degrees C | weather `airTemperature`, joined on site and timestamp | Missing values are counted and excluded. Q1 missing count: 4. |
 
-The sample covers `2024-07-01T08:00:00Z` through `2024-07-03T10:00:00Z`. One deliberately elevated `B-01` reading is retained so `locate_anomalies` can demonstrate its deterministic `mean + 1.5 * population standard deviation` rule. This is a demonstration condition, not a real fault label.
+The selected window has 2,184 hourly meter timestamps and 2,180 joined rows (99.82% join coverage). Energy ranges from 0.0 to 12.6424 kWh and temperature from 1.7 to 30.6 °C. Exact preparation evidence is in `data/bdg2_panther_education_misty_2016_q1_report.json`.
 
-`dataCoverage` in diagnosis responses reports the requested range, matching row count and matched data time range. The trend, anomaly and weather tools also return their own `data_time_range` evidence. Correlation describes this small artificial sample only and does not establish causality.
+`locate_anomalies` flags readings above `mean + 1.5 * population standard deviation`. BDG2 does not provide ground-truth fault labels for this selected analysis, so anomaly counts are not false-positive/false-negative measurements or classification accuracy. Temperature correlation is descriptive, not causal. The single-building, single-quarter subset cannot support forecasts, savings claims, equipment diagnosis, control decisions, or production-performance claims.

@@ -1,4 +1,4 @@
-"""Load the checked-in artificial energy sample for offline evaluation and CI."""
+"""Load the checked-in normalized public BDG2 subset."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from pathlib import Path
 from typing import Any
 
 
-SAMPLE_PATH = Path(__file__).parents[1] / "data" / "energy_readings_sample.csv"
+PUBLIC_SAMPLE_PATH = Path(__file__).parents[1] / "data" / "bdg2_panther_education_misty_2016_q1.csv"
 
 
-def load_artificial_sample() -> list[dict[str, Any]]:
-    """Convert the public CSV into the same normalized rows used by analysis tools."""
-    numeric_fields = {"energy_kwh", "temperature_c", "hvac_energy_kwh", "supply_temp_c", "return_temp_c"}
-    with SAMPLE_PATH.open(encoding="utf-8", newline="") as source:
+def load_public_sample() -> list[dict[str, Any]]:
+    """Convert the normalized public CSV into rows used by analysis tools."""
+    numeric_fields = {"energy_kwh", "temperature_c"}
+    with PUBLIC_SAMPLE_PATH.open(encoding="utf-8", newline="") as source:
         return [
             {
                 "timestamp": row["observed_at"],

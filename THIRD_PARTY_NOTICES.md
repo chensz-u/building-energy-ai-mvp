@@ -1,9 +1,10 @@
 # Third-Party Notices
 
-The Energy Diagnosis Report is independently implemented over this repository's small artificial CSV. It vendors no third-party code, datasets, models, or reports.
+The Energy Diagnosis Report is independently implemented. It vendors no third-party code or models. The repository includes a small normalized subset derived from the attributed public dataset below; the 595 MB source archive is ignored and not redistributed here.
 
 | Source | Reviewed revision | License / use | What informed this project | Copied files |
 | --- | --- | --- | --- | --- |
+| [Building Data Genome Project 2](https://doi.org/10.5281/zenodo.3887306) | v1.0, archive MD5 `44393dc4cf61e84dec105e955368c890` | CC BY 4.0; data attribution required | Selected `Panther_education_Misty` cleaned electricity and `Panther` weather for 2016 Q1. | Normalized four-column subset only. |
 | [FastAPI](https://github.com/fastapi/fastapi) | `0.115.8` dependency line | MIT; direct dependency | Existing HTTP API framework. | None |
 | [Pydantic](https://github.com/pydantic/pydantic) | `2.10.6` dependency line | MIT; direct dependency | Existing request/response schema validation. | None |
 | [unit8co/darts](https://github.com/unit8co/darts) | reviewed 2026-08-09 | Apache-2.0; idea-only | Candidate reviewed for time-series analysis packaging. This MVP keeps its existing transparent mean/std-dev diagnostic rather than importing Darts. | None |

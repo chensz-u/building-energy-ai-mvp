@@ -3,21 +3,22 @@
 from __future__ import annotations
 
 from app.agent import ToolFirstAgent
-from app.sample_data import load_artificial_sample
+from app.sample_data import load_public_sample
 from app.tools import EnergyAnalysisTools
 
 
 def run_interview_demo() -> dict[str, object]:
     """Run two available tools and one honest out-of-scope question on sample data."""
-    agent = ToolFirstAgent(EnergyAnalysisTools(load_artificial_sample()))
+    building_id = "Panther_education_Misty"
+    agent = ToolFirstAgent(EnergyAnalysisTools(load_public_sample()))
     requests = (
-        ("trend", "查看 B-01 的能耗趋势"),
-        ("anomaly", "定位 B-01 的能耗异常"),
+        ("trend", "查看 Panther_education_Misty 的能耗趋势"),
+        ("anomaly", "定位 Panther_education_Misty 的能耗异常"),
         ("boundary", "帮我推荐一部电影"),
     )
     cases = []
     for case, question in requests:
-        response = agent.ask(question, "B-01")
+        response = agent.ask(question, building_id)
         cases.append(
             {
                 "case": case,
@@ -31,14 +32,14 @@ def run_interview_demo() -> dict[str, object]:
         )
     return {
         "version": "v1",
-        "dataScope": "artificial_sanitized_sample",
+        "dataScope": "public_bdg2_q1_subset",
         "cases": cases,
     }
 
 
 def render_interview_demo_markdown(report: dict[str, object]) -> str:
     """Render a short demo artifact with tool choices and evidence, not unsupported claims."""
-    lines = ["# Energy MVP Interview Demo", "", "Artificial sample only; correlation is not causation.", ""]
+    lines = ["# Energy MVP Interview Demo", "", "Public BDG2 subset; correlation is not causation and fault labels are unavailable.", ""]
     for case in report["cases"]:
         lines.extend(
             [

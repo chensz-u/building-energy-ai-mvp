@@ -1,8 +1,10 @@
-"""Produce a bounded, multi-tool diagnosis from the artificial sample only."""
+"""Produce a bounded, multi-tool diagnosis from normalized energy observations."""
 
 from __future__ import annotations
 
 import hashlib
+import json
+from pathlib import Path
 from typing import Any
 
 from app.models import DiagnosisRequest, DiagnosisResponse
@@ -30,7 +32,7 @@ class EnergyDiagnosisService:
         if not rows:
             return DiagnosisResponse(
                 status="INSUFFICIENT_DATA", reportId=report_id,
-                summary="请求时间范围内没有可用于诊断的人工构造样本。",
+                summary="请求时间范围内没有可用于诊断的公开子集读数。",
                 dataCoverage=coverage,
                 unableToAnswerReason="no_rows_in_requested_time_range",
             )
@@ -88,15 +90,23 @@ def _filter_rows(rows: list[dict[str, Any]], request: DiagnosisRequest) -> list[
 
 
 def _data_coverage(rows: list[dict[str, Any]], request: DiagnosisRequest) -> dict[str, Any]:
-    """Describe the artificial sample available to this building/time-range request."""
+    """Describe the public subset available to this building/time-range request."""
     matching = [row for row in _filter_rows(rows, request) if row["building_id"] == request.building_id]
     timestamps = [as_iso_z(row["timestamp"]) for row in matching]
+    preparation = json.loads((Path(__file__).parents[1] / "data" / "bdg2_panther_education_misty_2016_q1_report.json").read_text(encoding="utf-8"))
     return {
-        "source": "artificial_sanitized_sample",
+        "source": "bdg2_public_q1_subset",
+        "doi": preparation["doi"],
+        "license": preparation["license"],
+        "preparation": {
+            "selectedRowCount": preparation["selected_rows"], "joinedRowCount": preparation["joined_rows"],
+            "missingEnergyCount": preparation["missing_energy_count"],
+            "missingTemperatureCount": preparation["missing_temperature_count"],
+        },
         "requestedTimeRange": {"start": request.start_time or "all", "end": request.end_time or "all"},
         "availableTimeRange": {"start": min(timestamps) if timestamps else None, "end": max(timestamps) if timestamps else None},
         "matchedRowCount": len(matching),
-        "missingValueTreatment": "Rows missing required analysis fields are excluded; this artificial sample has no excluded rows.",
+        "missingValueTreatment": "Rows missing required energy or site air temperature are excluded; the preparation report records source missingness.",
     }
 
 

@@ -17,7 +17,7 @@ from app.tools import EnergyAnalysisTools
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export the small-sample daily energy trend as CSV.")
-    parser.add_argument("--building-id", default="B-01")
+    parser.add_argument("--building-id", default="Panther_education_Misty")
     args = parser.parse_args()
     rows = PostgresEnergyRepository(os.environ["DATABASE_URL"]).load_rows()
     print(render_trend_csv(EnergyAnalysisTools(rows).energy_trend(args.building_id)), end="")

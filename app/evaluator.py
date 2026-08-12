@@ -18,7 +18,7 @@ def evaluate_questions(agent: ToolFirstAgent, dataset_path: Path) -> list[dict[s
         evidence_fields: list[str] = []
         evidence: list[dict[str, object]] = []
         try:
-            response = agent.ask(case["question"], building_id=case.get("building_id", "B-01"))
+            response = agent.ask(case["question"], building_id=case["building_id"])
             actual_tool = response.tool_calls[0].tool_name if response.tool_calls else None
             evidence = response.evidence
             evidence_fields = sorted({key for evidence in response.evidence for key in evidence})
@@ -48,7 +48,7 @@ def evaluate_boundary_questions(agent: ToolFirstAgent, dataset_path: Path) -> li
         if not line:
             continue
         case = json.loads(line)
-        response = agent.ask(case["question"], building_id=case.get("building_id", "B-01"))
+        response = agent.ask(case["question"], building_id=case["building_id"])
         results.append({
             "id": case["id"],
             "question": case["question"],

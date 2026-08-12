@@ -1,4 +1,4 @@
-"""Run the fixed evaluation from checked-in artificial CSV data, without PostgreSQL."""
+"""Run the fixed evaluation from the checked-in public subset, without PostgreSQL."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.agent import ToolFirstAgent
 from app.evaluation_reporting import build_evaluation_report, render_markdown_report
-from app.sample_data import load_artificial_sample
+from app.sample_data import load_public_sample
 from app.tools import EnergyAnalysisTools
 
 
@@ -21,7 +21,7 @@ if __name__ == "__main__":
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args()
     report = build_evaluation_report(
-        ToolFirstAgent(EnergyAnalysisTools(load_artificial_sample())),
+        ToolFirstAgent(EnergyAnalysisTools(load_public_sample())),
         ROOT / "evaluation" / "questions_v1.jsonl",
         ROOT / "evaluation" / "boundary_questions_v1.jsonl",
     )

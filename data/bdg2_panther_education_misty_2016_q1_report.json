@@ -1,0 +1,24 @@
+{
+  "building_id": "Panther_education_Misty",
+  "dataset": "Building Data Genome Project 2 v1.0",
+  "doi": "10.5281/zenodo.3887306",
+  "end_time": "2016-03-31 23:00:00",
+  "energy_kwh_range": [
+    0.0,
+    12.6424
+  ],
+  "error_analysis_limitation": "No ground-truth fault labels are provided, so false-positive/false-negative rates and classification accuracy are not reported.",
+  "ground_truth_labels_available": false,
+  "joined_rows": 2180,
+  "license": "CC-BY-4.0",
+  "missing_energy_count": 0,
+  "missing_temperature_count": 4,
+  "raw_meter_rows": 17544,
+  "selected_rows": 2184,
+  "site_id": "Panther",
+  "start_time": "2016-01-01 00:00:00",
+  "temperature_c_range": [
+    1.7,
+    30.6
+  ]
+}

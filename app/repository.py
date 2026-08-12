@@ -14,8 +14,7 @@ class PostgresEnergyRepository:
         with psycopg.connect(self.database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """SELECT observed_at AS timestamp, building_id, energy_kwh, temperature_c,
-                              hvac_energy_kwh, supply_temp_c, return_temp_c
+                    """SELECT observed_at AS timestamp, building_id, energy_kwh, temperature_c
                        FROM energy_readings ORDER BY observed_at"""
                 )
                 return list(cursor.fetchall())

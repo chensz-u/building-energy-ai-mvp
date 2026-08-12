@@ -9,3 +9,4 @@ __pycache__/
 data/*.local.csv
 postgres-data/
 
+data/cache/

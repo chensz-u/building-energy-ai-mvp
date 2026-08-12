@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=2, max_length=300)
-    building_id: str = Field(default="B-01", min_length=1, max_length=40)
+    building_id: str = Field(default="Panther_education_Misty", min_length=1, max_length=40)
 
 
 class ToolCall(BaseModel):
@@ -33,7 +33,7 @@ class DiagnosisRequest(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    building_id: str = Field(default="B-01", alias="buildingId", min_length=1, max_length=40)
+    building_id: str = Field(default="Panther_education_Misty", alias="buildingId", min_length=1, max_length=40)
     start_time: str | None = Field(default=None, alias="startTime")
     end_time: str | None = Field(default=None, alias="endTime")
     focus: str = Field(default="综合诊断", min_length=2, max_length=80)

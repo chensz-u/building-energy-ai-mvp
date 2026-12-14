@@ -32,8 +32,12 @@ docker compose down
 
 预期：JSON 和 Markdown 都来自同一份固定评测；`standard_results` 的 20 题记录问题、预期工具、实际工具、通过状态、实际 evidence、证据字段和失败原因；`boundary_results` 的 3 题覆盖非能耗问题和未知建筑，返回诚实状态而非编造结论。报告同时给出 DOI、许可、2,180/2,184 join coverage 与缺失值计数。
 
-## 3. 个人贡献说明（约 1 分钟）
+## 3. 展示查询计划（约 1 分钟）
 
-我独立实现该个人复现 MVP 的 Python API、公开数据准备与 PostgreSQL 入库、趋势/异常/天气关联三个分析工具、工具优先路由和评测。它不是原比赛团队系统的源码恢复；没有 RAG、LLM、MCP、生产鉴权或真实园区节能验证。当前没有故障标签，75 个统计阈值超限点不是准确率或故障确诊。
+打开[三组查询的对照实验](evidence/postgres-queries.md)。先解释旧查询为什么即使用了主键索引也很慢，再对照按楼筛选、数据库聚合两步各减少了多少传输。扩容实验用同一栋楼的读数复制出 100 个建筑 ID，三种方案最终都返回相同的 92 个日汇总点。
+
+可以继续演示[并发导入测试](../tests/test_postgres.py)。一个连接生成报告，另一个连接插入读数，本次报告的各项统计仍使用同一批样本，下一次报告才会读到新数据。
+
+项目用公开数据复现历史分析。75 个统计超限点可供复核，样本没有设备故障标签，无法评估故障诊断准确率。
 
 可复现输出见 [`evidence/evaluation-v2.md`](evidence/evaluation-v2.md) 和 [`evidence/tool-trace-and-export-v1.md`](evidence/tool-trace-and-export-v1.md)。

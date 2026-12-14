@@ -8,6 +8,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: energy_test
+          POSTGRES_USER: energy_ci
+          POSTGRES_PASSWORD: energy_local_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U energy_ci -d energy_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      ENERGY_TEST_DATABASE_URL: postgresql://energy_ci:energy_local_ci@127.0.0.1:5432/energy_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +31,7 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Run tool-routing and boundary tests
+      - name: Test PostgreSQL, offline parity and API boundaries
         run: python -m pytest -q
       - name: Generate fixed evaluation reports
         run: |
@@ -28,7 +42,13 @@ jobs:
           python scripts/run_diagnosis_evaluation.py --format markdown > artifacts/energy-diagnosis-evaluation.md
           python scripts/run_interview_demo.py --format json > artifacts/energy-interview-demo.json
           python scripts/run_interview_demo.py --format markdown > artifacts/energy-interview-demo.md
-      - name: Upload deterministic evaluation evidence
+      - name: Verify database commands and record query plans
+        run: |
+          export DATABASE_URL="$ENERGY_TEST_DATABASE_URL"
+          python scripts/seed_data.py
+          python scripts/run_evaluation.py --format json > artifacts/postgres-evaluation.json
+          python scripts/benchmark_queries.py > artifacts/postgres-benchmark.json
+      - name: Upload evaluation evidence and query plans
         uses: actions/upload-artifact@v4
         with:
           name: energy-evaluation-evidence

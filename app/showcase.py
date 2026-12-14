@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.tools import EnergyAnalysisTools
+from app.tools import AnalysisTools
 
 
-def build_tool_showcase(tools: EnergyAnalysisTools, building_id: str) -> dict[str, dict[str, Any]]:
+def build_tool_showcase(tools: AnalysisTools, building_id: str) -> dict[str, dict[str, Any]]:
     """Execute trend, anomaly, and correlation tools once against the same building sample."""
     return {
         "energy_trend": tools.energy_trend(building_id),

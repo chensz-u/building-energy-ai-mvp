@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 from app.models import AskResponse, ToolCall
-from app.tools import EnergyAnalysisTools, InsufficientDataError
+from app.tools import AnalysisTools, InsufficientDataError, NoReadingsError
 
 
 class ToolFirstAgent:
     """Routes a question to one analysis tool before producing a cited answer."""
 
-    def __init__(self, tools: EnergyAnalysisTools):
+    def __init__(self, tools: AnalysisTools):
         self.tools = tools
 
-    def ask(self, question: str, building_id: str) -> AskResponse:
+    def ask(
+        self, question: str, building_id: str, *, start_time: str | None = None, end_time: str | None = None
+    ) -> AskResponse:
         if not self._is_energy_question(question):
             return AskResponse(
                 status="UNSUPPORTED_QUESTION",
@@ -24,16 +26,18 @@ class ToolFirstAgent:
                 evidence=[],
             )
         tool_name, route_decision = self._choose_tool(question)
-        tool_arguments = {"building_id": building_id}
+        bounds = {key: value for key, value in (("start_time", start_time), ("end_time", end_time)) if value}
+        tool_arguments = {"building_id": building_id, **bounds}
         try:
-            result = getattr(self.tools, tool_name)(building_id)
+            tools = self.tools.between(start_time, end_time)
+            result = getattr(tools, tool_name)(building_id)
         except InsufficientDataError as error:
             return AskResponse(
                 status="INSUFFICIENT_DATA", question=question, route_decision=route_decision,
                 actual_tool=None, tool_arguments=tool_arguments, unable_to_answer_reason=str(error),
                 answer=str(error), tool_calls=[], evidence=[],
             )
-        except ValueError as error:
+        except NoReadingsError as error:
             return AskResponse(
                 status="BUILDING_NOT_FOUND", question=question, route_decision=route_decision,
                 actual_tool=None, tool_arguments=tool_arguments, unable_to_answer_reason=str(error),
@@ -50,7 +54,7 @@ class ToolFirstAgent:
             tool_calls=[ToolCall(
                 tool_name=tool_name,
                 arguments=tool_arguments,
-                query_conditions=self._query_conditions(tool_name, building_id),
+                query_conditions={**self._query_conditions(tool_name, building_id), **bounds},
                 evidence_fields=sorted(result["evidence"]),
                 result=result,
             )],

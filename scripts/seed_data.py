@@ -13,25 +13,27 @@ sys.path.insert(0, str(ROOT))
 from app.sample_data import load_public_sample
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-
+def seed(database_url: str) -> None:
     import psycopg
 
-    database_url = os.environ["DATABASE_URL"]
     migration_path = ROOT / "sql" / "migration.sql"
     with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        cursor.execute((ROOT / "sql" / "schema.sql").read_text(encoding="utf-8"))
         cursor.execute(migration_path.read_text(encoding="utf-8"))
-        for row in load_public_sample():
-            cursor.execute(
-                """INSERT INTO energy_readings (observed_at, building_id, energy_kwh, temperature_c)
-                   VALUES (%(timestamp)s, %(building_id)s, %(energy_kwh)s, %(temperature_c)s)
-                   ON CONFLICT (observed_at, building_id) DO UPDATE SET energy_kwh = EXCLUDED.energy_kwh,
-                       temperature_c = EXCLUDED.temperature_c""",
-                row,
-            )
-        connection.commit()
+        cursor.executemany(
+            """INSERT INTO energy_readings AS existing (observed_at, building_id, energy_kwh, temperature_c)
+               VALUES (%(timestamp)s, %(building_id)s, %(energy_kwh)s, %(temperature_c)s)
+               ON CONFLICT (observed_at, building_id) DO UPDATE
+               SET energy_kwh = EXCLUDED.energy_kwh, temperature_c = EXCLUDED.temperature_c
+               WHERE (existing.energy_kwh, existing.temperature_c)
+                  IS DISTINCT FROM (EXCLUDED.energy_kwh, EXCLUDED.temperature_c)""",
+            load_public_sample(),
+        )
+
+
+def main() -> None:
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    seed(os.environ["DATABASE_URL"])
 
 
 if __name__ == "__main__":

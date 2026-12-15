@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>建筑用电分析 · Building Energy</title>
+<link rel="icon" href="data:,">
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#c5f494"/>
+        <path d="M9 25V16L15 12V25M21 25V8L27 12V25" stroke="#113d39" stroke-width="3.6" fill="none" stroke-linejoin="round"/>
+      </svg>Building Energy
+    </div>
+    <span id="source">{{source}}</span>
+    <button type="button" id="download" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+      </svg>导出日报 CSV
+    </button>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1>建筑用电分析</h1><p id="identity"></p></div>
+    <form id="query" hidden>
+      <label>建筑 ID<input name="buildingId" required maxlength="40" value="Panther_education_Misty"></label>
+      <label>起始日期 · UTC<input name="from" type="date"></label>
+      <label>结束日期 · UTC<input name="to" type="date"></label>
+      <button id="apply">查询</button>
+    </form>
+    <span id="period"></span>
+  </section>
+  <p id="notice" role="status" hidden></p>
+  <div id="results" hidden>
+    <section class="metrics card" aria-label="区间概览">
+      <article><h3>总用电量</h3><div><strong id="energy"></strong> kWh</div><p id="days"></p></article>
+      <article><h3>有效读数</h3><div><strong id="samples"></strong> 条</div><p>电表与气温按时刻匹配</p></article>
+      <article><h3>超限读数</h3><div><strong id="hits"></strong> 条</div><p id="threshold"></p></article>
+      <article><h3>气温与用电相关系数</h3><div><strong id="corr"></strong></div><p id="corrNote"></p></article>
+    </section>
+    <div class="layout">
+      <section class="card trend">
+        <div class="heading"><h2>每日用电量</h2>
+          <div class="key"><i></i>日总量 <i class="hot"></i>有超限读数</div>
+        </div>
+        <p class="sub">单位 kWh · 选择日期查看小时读数</p>
+        <div id="plotScroll">
+          <div id="plot">
+            <div id="axis" aria-hidden="true"></div>
+            <div id="bars" role="group" aria-label="每日用电量"></div>
+            <div id="labels" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="meta"><span id="dayInfo"></span><span id="dayValue"></span></div>
+      </section>
+      <section class="card rank">
+        <div class="heading"><h2>超限时刻</h2><span>kWh</span></div>
+        <p class="sub">按单次读数降序 · UTC</p>
+        <div id="list"></div>
+        <div class="pager"><span id="page"></span><button id="prev" aria-label="上一页">←</button><button id="next" aria-label="下一页">→</button></div>
+      </section>
+    </div>
+    <section class="card detail">
+      <div class="heading">
+        <h2 id="selected"></h2>
+        <div class="key"><i></i>用电量 <i class="orange"></i>超限 <i class="gap"></i>无读数</div>
+      </div>
+      <p class="sub" id="detailInfo" role="status"></p>
+      <div class="hours" id="hours"></div>
+      <div id="observation"></div>
+      <details id="records">
+        <summary>查看当日明细</summary>
+        <table><thead><tr><th>时刻 UTC</th><th>用电量 kWh</th><th>气温 °C</th><th>区间判定</th></tr></thead><tbody id="rows"></tbody></table>
+      </details>
+    </section>
+    <footer>
+      <p>超限阈值为区间均值加上 1.5 倍总体标准差，增量至少为 1 kWh。计算用未舍入的值，超限提示仅供复核。</p>
+      <p id="attribution"></p>
+    </footer>
+  </div>
+  <noscript>请启用 JavaScript 查看按日趋势和小时读数。</noscript>
+</main>
+<script type="application/json" id="snapshot">{{data}}</script>
+<script>{{js}}</script>
+</body>
+</html>

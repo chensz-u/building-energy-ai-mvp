@@ -2,11 +2,25 @@
 
 给定一栋建筑和一段时间，查询用电趋势、找出高读数，并查看气温与用电量的关联。每次回答都返回实际调用的工具、筛选条件和计算依据。项目采用 Python、FastAPI 和 PostgreSQL，离线演示直接读取仓库中的公开数据子集。
 
+[下载离线交互报告](docs/demo/Building-Energy.html) · [查看数据来源](docs/evidence/public-data-closeout-v1.md) · [数据库实测](docs/evidence/postgres-queries.md)
+
+在 GitHub 文件页点击 **Download raw file**，用浏览器打开下载的 HTML。报告内含公开样本和图表，无需联网或安装依赖。
+
+![建筑用电分析页，按日查看用电量、超限时刻和小时读数](docs/demo/energy-explorer.png)
+
+## 从高读数查到原始时刻
+
+1. 在超限排行选择 **3 月 13 日 14 时**。这个 UTC 小时的读数为 12.6424 kWh，气温为 23.90 °C。点击其他日期可对照当天的小时分布。
+2. 选择 **1 月 16 日**。当天有 21 条零用电读数，08 时至 10 时三条记录缺失，图中以斜纹标明。缺失记录不参与统计。
+3. 点击 **导出日报 CSV**，获得所选区间按 UTC 汇总的日期、用电量和样本数。报告中的小时阈值按整个查询区间计算，选择某一天不会改动阈值。
+
+## 查询优化
+
 **日趋势查询实测**　原始 2,180 条公开读数上，全表读取后用 Python 汇总的中位耗时为 7.02 ms，由 PostgreSQL 汇总为 1.20 ms。把相同读数扩容到 100 个建筑 ID 后，两种查询分别为 849.95 ms 和 2.88 ms，结果均为 92 个相同的 UTC 日汇总点。
 
-[查询计划与复现实验](docs/evidence/postgres-queries.md) · [PostgreSQL 查询](app/repository.py) · [数据来源与处理记录](docs/evidence/public-data-closeout-v1.md) · [三个分析工具](app/tools.py) · [诊断服务](app/diagnosis.py) · [持续集成](https://github.com/chensz-u/building-energy-ai-mvp/actions/workflows/ci.yml)
+[PostgreSQL 查询](app/repository.py) · [三个分析工具](app/tools.py) · [诊断服务](app/diagnosis.py) · [持续集成](https://github.com/chensz-u/building-energy-ai-mvp/actions/workflows/ci.yml)
 
-## 先看一个结果
+## 季度数据核对
 
 **2016 年第一季度，`Panther_education_Misty` 有多少个小时的电表读数偏高？**
 
@@ -35,6 +49,8 @@ python -m pytest -q
 
 固定评测包括 20 个常规问题、3 个边界问题和 2 个组合诊断案例。检查的内容包括选择的工具、查询参数、返回依据和数据不足时的答复。它衡量程序是否按预期执行，不能估计故障识别准确率。
 
+需要修改日期范围时，启动只读样本服务 `python -m uvicorn app.demo:app --host 127.0.0.1 --port 8081`，打开[分析页](http://127.0.0.1:8081/)。离线 HTML 只展示导出时的完整季度，可以筛选日期查看小时明细。用 `python scripts/export_dashboard.py --output docs/demo/Building-Energy.html` 重新导出，脚本只读取仓库内公开样本。
+
 ## 数据库查询与一致性
 
 - [FastAPI](app/main.py) 每个进程维护 1 到 8 个数据库连接。一次综合诊断在同一只读、可重复读事务中查询趋势、异常和气温相关性。中途导入的新读数从下一次诊断开始可见。
@@ -49,7 +65,9 @@ docker compose exec app python scripts/seed_data.py
 curl http://localhost:8081/health
 ```
 
-在 [API 文档](http://localhost:8081/docs) 中选择接口并提交下列 JSON。
+打开[分析页](http://localhost:8081/)查询库中的建筑和时间范围。数据库不可用时会显示错误。仅需小时明细时，可以在 [API 文档](http://localhost:8081/docs) 中调用 `GET /v1/readings/day`，传入 `building_id` 和 UTC 日期 `day`。例如[查看 1 月 16 日的 21 条记录](http://localhost:8081/v1/readings/day?building_id=Panther_education_Misty&day=2016-01-16)。
+
+问答和诊断接口接受以下 JSON。
 
 **单项查询**　`POST /v1/ask`
 
@@ -76,7 +94,7 @@ curl http://localhost:8081/health
 }
 ```
 
-同一份报告包含三个工具的调用记录、分项依据和报告编号。摘要只使用这次查询的计算结果。
+同一份报告包含三个工具的调用记录、分项依据和报告编号。摘要只使用这次查询的计算结果。仅有一条记录或用电量、气温缺少变化时，诊断返回 `INSUFFICIENT_DATA`，保留已算出的用电趋势和超限读数，相关系数留空。已知建筑在所选时段没有记录时也返回 `INSUFFICIENT_DATA`。找不到建筑才返回 `BUILDING_NOT_FOUND`。
 
 | 工具 | 计算方式 | 可复核字段 |
 | --- | --- | --- |

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from datetime import date
 from typing import Any, Iterator
 
 import psycopg
@@ -9,7 +10,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from app.time_utils import as_utc_datetime
-from app.tools import anomaly_result, correlation_result, coverage, require_readings, trend_result
+from app.tools import anomaly_result, correlation_result, coverage, reading, require_readings, trend_result
 
 
 TREND = """
@@ -58,7 +59,7 @@ class PostgresEnergyRepository:
     def between(self, start: str | None, end: str | None) -> PostgresEnergyRepository:
         return PostgresEnergyRepository(self.connection, start, end)
 
-    def statement(self, template: str, building_id: str | None) -> tuple[sql.Composed, list[Any]]:
+    def statement(self, template: str, building_id: str) -> tuple[sql.Composed, list[Any]]:
         conditions = []
         params = []
         for clause, value in (
@@ -70,13 +71,22 @@ class PostgresEnergyRepository:
         scope = sql.SQL(" AND ").join(conditions) if conditions else sql.SQL("TRUE")
         return sql.SQL(template).format(scope=scope), params
 
-    def _query(self, template: str, building_id: str | None) -> list[dict[str, Any]]:
+    def _query(self, template: str, building_id: str) -> list[dict[str, Any]]:
         with self.connection.cursor(row_factory=dict_row) as cursor:
             cursor.execute(*self.statement(template, building_id))
             return cursor.fetchall()
 
-    def has_readings(self) -> bool:
-        return bool(self._query("SELECT 1 FROM energy_readings WHERE {scope} LIMIT 1", None))
+    def has_building(self, building_id: str) -> bool:
+        return bool(self._query("SELECT 1 FROM energy_readings WHERE {scope} LIMIT 1", building_id))
+
+    def readings_on(self, building_id: str, day: date) -> list[dict[str, Any]]:
+        window = self.between(f"{day}T00:00:00Z", f"{day}T23:59:59.999999Z")
+        rows = window._query(
+            """SELECT observed_at AS timestamp, energy_kwh, temperature_c
+               FROM energy_readings WHERE {scope} ORDER BY observed_at""",
+            building_id,
+        )
+        return [reading(row) for row in rows]
 
     def coverage(self, building_id: str) -> dict[str, Any]:
         return _scope(self._query(COVERAGE, building_id)[0])

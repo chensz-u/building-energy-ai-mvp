@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from math import sqrt
 from statistics import mean, pstdev
@@ -21,11 +21,20 @@ class NoReadingsError(ValueError):
 
 class AnalysisTools(Protocol):
     def between(self, start: str | None, end: str | None) -> AnalysisTools: ...
-    def has_readings(self) -> bool: ...
+    def has_building(self, building_id: str) -> bool: ...
+    def readings_on(self, building_id: str, day: date) -> list[dict[str, Any]]: ...
     def coverage(self, building_id: str) -> dict[str, Any]: ...
     def energy_trend(self, building_id: str) -> dict[str, Any]: ...
     def locate_anomalies(self, building_id: str) -> dict[str, Any]: ...
     def weather_energy_correlation(self, building_id: str) -> dict[str, Any]: ...
+
+
+def reading(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "timestamp": as_iso_z(row["timestamp"]),
+        "energy_kwh": float(row["energy_kwh"]),
+        "temperature_c": float(row["temperature_c"]),
+    }
 
 
 def coverage(count: int, first: str | datetime | None, last: str | datetime | None) -> dict[str, Any]:
@@ -111,8 +120,15 @@ class EnergyAnalysisTools:
             and (hi is None or as_utc_datetime(row["timestamp"]) <= hi)
         )
 
-    def has_readings(self) -> bool:
-        return bool(self.rows)
+    def has_building(self, building_id: str) -> bool:
+        return any(row["building_id"] == building_id for row in self.rows)
+
+    def readings_on(self, building_id: str, day: date) -> list[dict[str, Any]]:
+        rows = [
+            reading(row) for row in self.rows
+            if row["building_id"] == building_id and as_utc_datetime(row["timestamp"]).date() == day
+        ]
+        return sorted(rows, key=lambda row: as_utc_datetime(row["timestamp"]))
 
     def coverage(self, building_id: str) -> dict[str, Any]:
         return _scope([row for row in self.rows if row["building_id"] == building_id])

@@ -32,7 +32,7 @@ class EnergyDiagnosisService:
             trend = tools.energy_trend(request.building_id)
         except NoReadingsError as error:
             coverage = _data_coverage(sample_coverage(0, None, None), request)
-            if tools.has_readings():
+            if not self.tools.has_building(request.building_id):
                 return DiagnosisResponse(
                     status="BUILDING_NOT_FOUND", reportId=report_id,
                     summary=f"当前样本无法回答：{error}", dataCoverage=coverage,
@@ -45,15 +45,19 @@ class EnergyDiagnosisService:
             )
         coverage = _data_coverage(trend["evidence"], request)
         arguments = {"building_id": request.building_id, "start_time": request.start_time, "end_time": request.end_time}
+        anomalies = tools.locate_anomalies(request.building_id)
+        completed = [
+            {**arguments, "tool": "energy_trend", "aggregation": "daily_sum"},
+            {**arguments, "tool": "locate_anomalies", "threshold": "mean_plus_1.5_population_std"},
+        ]
         try:
-            anomalies = tools.locate_anomalies(request.building_id)
             weather = tools.weather_energy_correlation(request.building_id)
         except InsufficientDataError as error:
             return DiagnosisResponse(
                 status="INSUFFICIENT_DATA", reportId=report_id,
-                summary=f"当前样本不足，无法完成三工具诊断：{error}",
+                summary=f"已计算用电趋势和超限读数。{error}",
                 actualTools=["energy_trend", "locate_anomalies"],
-                toolArguments=[{**arguments, "tool": "energy_trend"}, {**arguments, "tool": "locate_anomalies"}],
+                toolArguments=completed, trend=trend, anomalies=anomalies,
                 dataCoverage=coverage,
                 unableToAnswerReason=str(error),
             )
@@ -67,8 +71,7 @@ class EnergyDiagnosisService:
             ),
             actualTools=["energy_trend", "locate_anomalies", "weather_energy_correlation"],
             toolArguments=[
-                {**arguments, "tool": "energy_trend", "aggregation": "daily_sum"},
-                {**arguments, "tool": "locate_anomalies", "threshold": "mean_plus_1.5_population_std"},
+                *completed,
                 {**arguments, "tool": "weather_energy_correlation", "method": "pearson_temperature_energy"},
             ],
             trend=trend,

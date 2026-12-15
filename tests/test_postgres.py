@@ -111,3 +111,15 @@ def test_diagnosis_queries_share_a_snapshot_during_an_import(database):
             assert tools.locate_anomalies("Snapshot")["evidence"]["sample_count"] == 1
         with read_snapshot(reader) as tools:
             assert tools.weather_energy_correlation("Snapshot")["evidence"]["sample_count"] == 2
+
+
+def test_drilldown_uses_utc_and_matches_offline_despite_local_database_timezone(client):
+    offline = TestClient(create_app(rows=load_public_sample()))
+    for day in ("2016-01-16", "2016-03-13", "2016-04-01"):
+        params = {"building_id": BUILDING, "day": day}
+        result = client.get("/v1/readings/day", params=params)
+        assert result.status_code == 200
+        assert result.json() == offline.get("/v1/readings/day", params=params).json()
+    assert len(result.json()) == 4
+    report = client.post("/v1/diagnosis/report", json={"buildingId": "Other", "startTime": "2016-03-01"})
+    assert report.json()["status"] == "INSUFFICIENT_DATA"

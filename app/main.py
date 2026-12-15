@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager, contextmanager
+from datetime import date
 import os
 from typing import Iterator
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 from app.agent import ToolFirstAgent
+from app.dashboard import dashboard
 from app.diagnosis import EnergyDiagnosisService
 from app.models import AskRequest, AskResponse, DiagnosisRequest, DiagnosisResponse
 from app.repository import read_snapshot
@@ -43,9 +46,19 @@ def create_app(database_url: str | None = None, rows: list[dict[str, object]] | 
             except PoolTimeout as error:
                 raise HTTPException(status_code=503, detail="Database connection unavailable") from error
 
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def explorer() -> str:
+        return dashboard("离线样本" if offline is not None else "PostgreSQL" if url else "未配置数据库")
+
     @app.get("/health")
     def health() -> dict[str, object]:
         return {"status": "ok", "database_configured": bool(url or offline is not None)}
+
+    @app.get("/v1/readings/day")
+    def readings(day: date, building_id: str = Query(min_length=1, max_length=40)) -> list[dict[str, object]]:
+        """Return only recorded observations for one UTC day, without filling gaps."""
+        with tools() as source:
+            return source.readings_on(building_id, day)
 
     @app.post("/v1/ask", response_model=AskResponse)
     def ask(request: AskRequest) -> AskResponse:

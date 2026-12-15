@@ -38,6 +38,13 @@ class ToolFirstAgent:
                 answer=str(error), tool_calls=[], evidence=[],
             )
         except NoReadingsError as error:
+            if bounds and self.tools.has_building(building_id):
+                reason = "请求时间范围内没有可用读数。"
+                return AskResponse(
+                    status="INSUFFICIENT_DATA", question=question, route_decision=route_decision,
+                    actual_tool=None, tool_arguments=tool_arguments, unable_to_answer_reason=reason,
+                    answer=reason, tool_calls=[], evidence=[],
+                )
             return AskResponse(
                 status="BUILDING_NOT_FOUND", question=question, route_decision=route_decision,
                 actual_tool=None, tool_arguments=tool_arguments, unable_to_answer_reason=str(error),
